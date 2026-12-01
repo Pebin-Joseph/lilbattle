@@ -1,0 +1,5 @@
+static/js/gen
+templates/gen
+playwright-report
+test-results
+coverage

@@ -1,0 +1,12 @@
+{{/*
+PhaserPanel using the reusable PhaserSceneView component
+This is for WorldEditorPage - has toolbar in north, scene in center
+*/}}
+
+
+{{/* Use PhaserSceneView with toolbar in north */}}
+{{ template "components/PhaserSceneView.html" dict
+  "NorthContent" (template "PhaserPanelToolbar" .)
+  "SceneId" "editor-canvas-container"
+  "CenterClass" "bg-gray-100 dark:bg-gray-900 p-2"
+}}

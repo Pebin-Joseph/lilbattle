@@ -1,0 +1,214 @@
+<!-- templates/StartGamePage.html -->
+{{# include "BasePage.html" #}}
+{{# include "components/PhaserSceneView.html" #}}
+{{# include "startgame/GameConfigDesktop.templar.html" #}}
+{{# include "startgame/GameConfigMobile.templar.html" #}}
+
+{{ define "ExtraHeaderButtons" }}
+<!-- Back to World Button -->
+<a href="/worlds/{{ .WorldId }}/view" class="header-action-btn inline-flex items-center px-4 py-2 border border-gray-300 dark:border-gray-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-200 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 dark:focus:ring-offset-gray-800">
+    <svg class="h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+    </svg>
+    <span class="header-btn-text">Back to World</span>
+</a>
+{{ end }}
+
+{{ define "BodySection" }}
+    <input id="worldIdInput" value="{{ .WorldId }}" type="hidden" />
+
+    <!-- Start Game Container -->
+    <main class="flex-1 flex flex-col bg-gray-50 dark:bg-gray-900 min-h-0 lg:overflow-hidden">
+        <!-- Game Info Section -->
+        <div class="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 px-6 py-4 flex-shrink-0">
+            <div class="max-w-9xl mx-auto">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <!-- Game Name -->
+                        <div class="flex items-center gap-2 group">
+                            <input id="game-name-title" type="text" value="{{ .GameName }}"
+                                   class="text-2xl font-bold text-gray-900 dark:text-white bg-transparent border-b-2 border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500 focus:border-blue-500 dark:focus:border-blue-400 focus:border-solid p-0 focus:ring-0 focus:ring-offset-0 focus:outline-none rounded-none px-1 py-0.5 transition-colors duration-200"
+                                   placeholder="Enter game name..."
+                                   maxlength="100">
+                            <svg class="w-5 h-5 text-gray-400 group-hover:text-blue-500 transition-colors flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                        </div>
+                        <!-- Custom Game ID -->
+                        <div class="mt-2 flex items-center gap-2 group">
+                            <span class="text-sm text-gray-500 dark:text-gray-400">ID:</span>
+                            <input id="custom-game-id" type="text" value="{{ .GameId }}"
+                                   class="text-sm font-mono text-gray-700 dark:text-gray-300 bg-transparent border-b border-dashed border-gray-300 dark:border-gray-600 hover:border-blue-400 dark:hover:border-blue-500 focus:border-blue-500 dark:focus:border-blue-400 focus:border-solid p-0 focus:ring-0 focus:ring-offset-0 focus:outline-none rounded-none px-1 py-0.5 transition-colors duration-200 w-48"
+                                   placeholder="auto-generated"
+                                   pattern="[a-z0-9\-]+"
+                                   title="Only lowercase letters, numbers, and hyphens allowed"
+                                   maxlength="50">
+                            <svg class="w-4 h-4 text-gray-400 group-hover:text-blue-500 transition-colors flex-shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                            </svg>
+                        </div>
+                        <!-- Error message for ID conflicts -->
+                        {{ if .ErrorMessage }}
+                        <p id="game-id-error" class="mt-1 text-sm text-red-600 dark:text-red-400">{{ .ErrorMessage }}</p>
+                        {{ end }}
+                        <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
+                            {{ if and .World .World.Name }}Configure your game on {{ .World.Name }}{{ else }}Select a world and configure your game{{ end }}
+                        </p>
+                    </div>
+                    {{ if and .World .World.Name }}
+                    <div class="text-right">
+                        <div class="text-sm text-gray-500 dark:text-gray-400">
+                            World: <span class="font-mono">{{ .World.Name }}</span>
+                        </div>
+                        {{ if .World.CreatedAt }}
+                        <div class="text-sm text-gray-500 dark:text-gray-400">
+                            Created: {{ .World.CreatedAt.AsTime.Format "Jan 2, 2006" }}
+                        </div>
+                        {{ end }}
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Configuration Content -->
+        <div class="flex-1 flex max-w-9xl mx-auto w-full min-h-0">
+            <!-- World Preview Section - WorldViewer Component Root -->
+            <div class="flex-1 p-6 lg:pr-3 w-full lg:w-[calc(100%-484px)]">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 h-full flex flex-col" data-component="world-viewer">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700 lg:flex-shrink-0">
+                        <h2 class="text-lg font-medium text-gray-900 dark:text-white">
+                            {{ if and .World .World.Name }}World Preview{{ else }}World Selection{{ end }}
+                        </h2>
+                    </div>
+                    {{ if and .World .World.Name }}
+                    <!-- Phaser Scene using PhaserSceneView - takes remaining space -->
+                    {{/* Use PhaserSceneView with no regions (scene only) - FlexMode="fill" handles flex-1 + min-height:0 */}}
+                    {{ template "PhaserSceneView" ( dict
+                      "SceneId" "start-game-scene"
+                      "CenterClass" "bg-gray-900"
+                      "FlexMode" "fill" )
+                    }}
+                    {{/* Note: No PhaserSceneView_North/South/East/West blocks defined = scene only layout */}}
+                    {{ else }}
+                    <!-- No World Selected - This should not happen as backend redirects to /worlds/select -->
+                    <div class="flex items-center justify-center flex-1">
+                        <div class="text-center p-8">
+                            <div class="text-6xl text-gray-400 dark:text-gray-500 mb-4">🗺️</div>
+                            <h3 class="text-lg font-medium text-gray-900 dark:text-white mb-2">No World Selected</h3>
+                            <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">Redirecting to world selection...</p>
+                            <a href="/worlds/select" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700">
+                                Select a World
+                            </a>
+                        </div>
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+
+            <!-- Game Configuration Panel: Desktop Only -->
+            <div class="hidden lg:block w-[484px] flex-shrink-0 p-6 pl-3">
+                <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 flex flex-col h-full" data-component="game-config-panel">
+                    <div class="p-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between flex-shrink-0">
+                        <h2 class="text-lg font-medium text-gray-900 dark:text-white">Game Configuration</h2>
+                        <!-- Start Game Button in Header -->
+                        <button data-action="start-game" class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="h-4 w-4 mr-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h1m4 0h1m-6 4h.01M19 10a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span class="hidden sm:inline">Start Game</span>
+                            <svg class="h-4 w-4 sm:hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z" />
+                            </svg>
+                        </button>
+                    </div>
+                    <div class="p-4 space-y-6 overflow-y-auto flex-1">
+                        {{ template "GameConfigDesktop" . }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Floating Action Button - Mobile Only -->
+        <button id="config-fab"
+                class="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-3 bg-green-600 hover:bg-green-700 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+                style="display: none;">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span class="font-medium">Configure</span>
+        </button>
+
+        <style>
+            /* Show FAB and overlay only on mobile/tablet (< 1024px) */
+            @media (max-width: 1023px) {
+                #config-fab {
+                    display: flex !important;
+                }
+                #config-overlay:not(.hidden) {
+                    display: block !important;
+                }
+            }
+            /* Force hide on desktop (>= 1024px) */
+            @media (min-width: 1024px) {
+                #config-fab,
+                #config-overlay {
+                    display: none !important;
+                }
+            }
+        </style>
+
+        <!-- Bottom Sheet Overlay - Mobile Only -->
+        <div id="config-overlay" class="fixed inset-0 z-50 hidden">
+            <!-- Backdrop -->
+            <div id="config-backdrop" class="absolute inset-0 bg-black/50 transition-opacity duration-300"></div>
+
+            <!-- Bottom Sheet Panel -->
+            <div id="config-panel" class="absolute bottom-0 left-0 right-0 bg-white dark:bg-gray-800 rounded-t-2xl shadow-2xl transform translate-y-full transition-transform duration-300 ease-out max-h-[85vh] overflow-hidden flex flex-col">
+                <!-- Handle Bar -->
+                <div class="flex justify-center pt-3 pb-2">
+                    <div class="w-12 h-1 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+                </div>
+
+                <!-- Header with Start Game Button -->
+                <div class="flex items-center justify-between px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-white">Game Configuration</h2>
+                    <div class="flex items-center gap-2">
+                        <button data-action="start-game" class="inline-flex items-center px-3 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 3l14 9-14 9V3z" />
+                            </svg>
+                        </button>
+                        <button id="config-close" class="p-2 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Content - Reuse desktop template -->
+                <div class="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+                    {{ template "GameConfigDesktop" . }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Hidden World Data for Frontend -->
+        <pre id="world-data-json" style="display: none;">{{ if .World }}{{ .World | ToJson }}{{ else }}null{{ end }}</pre>
+        <pre id="world-tiles-data-json" style="display: none;">{{ if and .World .WorldData }}{{ .WorldData | ToJson }}{{ else }}null{{ end }}</pre>
+    </main>
+{{ end }}
+
+{{ define "PreBodySection" }}
+{{ end }} 
+
+{{ define "PostBodySection" }}
+<!-- StartGame page scripts -->
+{{# include "gen/StartGamePage.html" #}}
+{{ end }}
+
+{{ define "StartGamePage" }}
+{{ template "BasePage" . }}
+{{ end }}

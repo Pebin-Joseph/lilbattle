@@ -1,0 +1,61 @@
+# Multi-stage build for Vercel Container Runtime
+FROM node:24-slim AS frontend-builder
+
+RUN corepack enable && corepack prepare pnpm@10 --activate
+
+WORKDIR /app/web
+COPY web/package.json web/pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY web/ ./
+# Materialize web/static/assets/themes if checked out as a git symlink text file
+RUN rm -rf static/assets/themes && cp -r assets/themes static/assets/themes
+RUN pnpm run buildcssprod && pnpm run buildprod
+RUN for f in static/js/gen/*.js; do [ -f "$f" ] && gzip -9 -k -f "$f"; done
+
+FROM golang:1.26-bookworm AS go-builder
+
+WORKDIR /app
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY main.go ./
+COPY assets ./assets
+COPY cmd ./cmd
+COPY gen ./gen
+COPY lib ./lib
+COPY services ./services
+COPY utils ./utils
+COPY web ./web
+
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o /out/lilbattle ./main.go
+RUN mkdir -p /out/wasm && \
+    GOOS=js GOARCH=wasm go build -ldflags="-s -w" -trimpath -o /out/wasm/lilbattle-cli.wasm ./cmd/wasm && \
+    gzip -9 -k -f /out/wasm/lilbattle-cli.wasm && \
+    (cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" /out/wasm/wasm_exec.js 2>/dev/null || cp "$(go env GOROOT)/misc/wasm/wasm_exec.js" /out/wasm/wasm_exec.js)
+
+FROM debian:bookworm-slim
+
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY --from=go-builder /out/lilbattle /app/lilbattle
+COPY --from=frontend-builder /app/web/templates /app/web/templates
+COPY --from=frontend-builder /app/web/static /app/web/static
+COPY --from=go-builder /out/wasm/ /app/web/static/wasm/
+COPY assets /app/assets
+
+RUN mkdir -p /tmp/lilbattle/storage /tmp/dev-app-data/lilbattle/storage/files/screenshots
+
+# Ephemeral container defaults; override with Postgres / R2 env vars in Vercel for persistence
+ENV PORT=80 \
+    HOME=/tmp \
+    LILBATTLE_USER_STORAGE_PATH=/tmp/lilbattle/storage \
+    WORLDS_SERVICE_BE=local \
+    GAMES_SERVICE_BE=local \
+    FILESTORE_BE=local \
+    DISABLE_API_AUTH=true \
+    ALLOW_MISSING_ENV_FILE=true
+
+EXPOSE 80
+CMD ["/app/lilbattle"]

@@ -1,0 +1,10 @@
+.git
+.attic
+docs
+web/node_modules
+coverage.out
+bin
+data
+storage
+configs/.env
+configs/.env.dev
